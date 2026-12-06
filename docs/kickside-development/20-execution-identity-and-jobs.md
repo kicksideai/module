@@ -71,7 +71,8 @@ Declare the referenced worker in `acme.deals.jobs/_index.yaml` and give the
 function a bounded `run(input)` method. The jobs service passes the immutable
 payload as `input.payload` and the execution ceiling as the RFC3339 instant
 `input.job.deadline`. Pass that deadline to blocking waits such as
-`catch_up_projection`; a round supplies its earlier work deadline. Its worker
+[`await_projection`](03-threads-events-projections.md#read-your-write-and-wait-for-state).
+A round supplies its earlier work deadline. Its worker
 return follows the release
 `core/jobs/test/src/generic_job_target.lua` pattern:
 
