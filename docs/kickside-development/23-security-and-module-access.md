@@ -138,6 +138,11 @@ contract and let it resolve live authority when the work runs. A module policy
 does not let code construct an actor or scope. See
 [Execution Identity And Deadline Jobs](20-execution-identity-and-jobs.md).
 
+A write token authorizes a projection coverage check for its thread. Reads of
+product data still need their own component and record access checks.
+Observation tokens additionally require live component READ throughout the
+wait. See [thread freshness](03-threads-events-projections.md#read-your-write-and-wait-for-state).
+
 ## HTTP endpoints and public callbacks
 
 Attach member endpoints to the host's authenticated router requirement. That

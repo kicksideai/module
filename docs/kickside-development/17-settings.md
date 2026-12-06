@@ -178,6 +178,9 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
 - **`group`**
   - **Type:** string?
   - **Meaning:** sidebar section; ungrouped blocks sort last
+- **`access`** (optional endpoint registry ID)
+  - The block appears for callers with the endpoint's `access` permission. Omitting the field keeps the block visible under the existing catalog rules.
+  - The setting definitions retain their own visibility rules. An independently visible namespace can still receive its generic form.
 - **`component_tag`**
   - **Type:** string?
   - **Meaning:** mount this web component instead of the form
@@ -187,9 +190,39 @@ fields are top-level on the entry (`platform/settings/src/blocks.lua`).
 - **`namespaces`**
   - **Type:** {string}?
   - **Meaning:** extra namespaces a bespoke block claims
+- **`select`**
+  - **Type:** optional registry filter with at least one `meta.*` field
+  - **Meaning:** let a composite block claim settings namespaces from installed
+    extensions. For example, `select: { meta.type: example.provider }` reads each
+    matching descriptor's `settings_ns`. Existing blocks with an explicit
+    `select_field` read that descriptor field instead. The descriptor must be a
+    `registry.entry`. If the filter specifies `.kind`, it must be
+    `registry.entry`. Settings definition and block entries cannot contribute
+    claims. The descriptor's registry namespace must equal the selected namespace or
+    be its dotted parent.
 - **`config`**
   - **Type:** table?
-  - **Meaning:** opaque JSON handed to the `component_tag` editor
+  - **Meaning:** JSON handed to the `component_tag` editor. A block that
+    declares claims receives its accepted namespaces in `config.namespaces`
+    for both literal and selected claims. This replaces any value supplied for
+    that field. The primary `namespace` comes first, followed by extra
+    `namespaces` in declaration order and selected namespaces in lexical order,
+    with duplicates removed. Other config fields pass through.
+
+Settings resolves selectors with the same registry authority it uses to list
+settings, then accepts selected claims only for namespaces with a definition
+visible in the caller's listing. A delegated administrator needs Settings list
+access to see the catalog. An editor that independently queries descriptors or
+mounts declared components needs registry access to those entries in its own
+scope. Definitions in claimed namespaces stay visible in All settings.
+
+Every block keeps its primary `namespace`, including blocks that share the
+same primary namespace. An extra claim from `namespaces` or `select` yields
+to a primary namespace declared by any block. If several blocks claim the
+same extra namespace, the first in catalog order keeps it. A rejected
+descriptor claim, competing extra claim, or selector query failure produces a
+diagnostic for the affected block. A query failure leaves the block's literal
+claims and the rest of the catalog available.
 
 Auto-block synthesis: every namespace with at least one visible definition
 and no explicit claim gets a synthesized block
@@ -197,7 +230,7 @@ and no explicit claim gets a synthesized block
 namespace is unreachable. An explicit block always wins over the auto-block
 for its namespace. `humanize` strips a leading `kickside.` and title-cases
 tokens (`kickside.uploads.documents` → `Uploads Documents`). Sort order is
-`(group, order, title)` with ungrouped blocks trailing.
+`(group, order, title, key)` with ungrouped blocks trailing.
 
 Three real patterns:
 
@@ -484,8 +517,9 @@ fails, and it never returns partial data.
 6. A namespace with only `visible: false` definitions vanishes from the UI
    entirely - no list rows, no auto-block. Build a bespoke panel or flip
    `visible: true`.
-7. A bespoke block spanning several namespaces must list them all in
-   `namespaces:`, or each uncovered namespace gets a duplicate auto-block.
+7. A bespoke block spanning several namespaces claims them with `namespaces:` or a
+   registry filter in `select:`. Settings shows catalog diagnostics as warnings
+   with the block title above the sections.
 8. A block's `component_tag` must resolve to a registered `view.component`
    `tag_name`. Bundle owner and entry owner can differ; keep
    `base_path`/`entry_point` pointed at whoever serves the bundle.
