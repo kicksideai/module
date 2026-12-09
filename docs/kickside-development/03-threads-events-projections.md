@@ -32,8 +32,8 @@ namespace belongs to the component kind's module. A component kind's
 
 A binding may set `meta.events.read: admin` to require component ADMIN for raw
 thread event reads, external-event lookups, pullables, and Core projection body
-reads, cursor listings, and catch-up progress. Reads use the current declaration
-of the thread's stored component kind. Adding or removing the field applies to
+reads and cursor listings. Reads use the current declaration of the thread's
+stored component kind. Adding or removing the field applies to
 existing threads of that kind as soon as the declaration changes. Thread metadata
 stays readable at READ. Realtime updates for `admin` threads, unresolved component
 links, and publishers without a matching source binding carry an invalidation.
@@ -44,9 +44,10 @@ error. The Threads contract requires WRITE
 and ADMIN to register or reconfigure a caller-selected projection on an `admin`
 thread. Pause and resume also require both grants. Each batch applies the live
 event read policy to the cursor's run-as identity before loading input. The
-built-in lifecycle reaper uses the system actor that owns its queue. Each
-catch-up observation uses the current policy and grants. Before a post-commit
-callback receives the fold's input, Core checks that its run-as identity can
+built-in lifecycle reaper uses the system actor that owns its queue.
+`observe_projection` requires component READ. `await_projection` rechecks
+component READ when given an observation token. Before a post-commit callback
+receives the fold's input, Core checks that its run-as identity can
 still read the source and that its declarations and cursor generation still match.
 A denied cursor becomes invalid with `thread_event_read_denied`. Once the identity
 can read the source, re-register without `reset` to continue from the saved
@@ -275,8 +276,13 @@ callback through its scoped publisher. Each effect uses the authority required
 by its destination. [Channel responder](https://github.com/kicksideai/kickside/blob/channel-v0.2.15/platform/channel/src/responder/responder_projection.lua) · [Inbox fold and callback](https://github.com/kicksideai/kickside/blob/inbox-v0.1.79/platform/inbox/src/persist/_index.yaml)
 
 Use `get_projection_cursor` when a caller needs the projection and cursor
-records or a pending event count. `catch_up_projection` reports the full
-catch-up receipt. Both apply the thread's event-read policy.
+records or a pending event count. It applies the thread's event-read policy.
+Pass an append write token to `await_projection` for read-your-write coverage.
+To cover a sampled thread head, call `observe_projection` with
+`through = "head"`, then pass its token and thread ID to `await_projection`.
+Later appends leave the target fixed. Check `covered` before reading. To verify a multi-step read,
+await the same token again with a deadline of now and discard the read on
+`cursor_changed`.
 
 ### Fold a framework-created component's primary thread
 
@@ -312,8 +318,8 @@ for access to the source.
 ## Reads, retention, and realtime
 
 Read endpoints query committed read-model tables. They do not run the
-projection synchronously or poll for catch-up. If an action needs immediate
-acknowledgment, answer with the appended event or admitted run ID and let the
+projection synchronously or poll for projection advancement. If an action needs
+immediate acknowledgment, answer with the appended event or admitted run ID and let the
 client observe eventual read-model state. A `component.<id>` realtime topic
 wakes subscribed clients; the client refetches the authoritative endpoint and
 disposes its subscription on unmount. Retention never prunes past the lowest

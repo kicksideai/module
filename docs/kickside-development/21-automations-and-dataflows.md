@@ -102,10 +102,11 @@ The remaining size limits are `max_row_bytes`, `prepared_bytes_per_item`, and
 the kind declares them. A disabled or unhealthy drive is visible through its
 owner; it is never repaired by an app-side polling loop.
 
-Kickside enables Dataflow diagnostic retention by default, including after an
+Kickside enables Dataflow retention by default, including after an
 application update and restart. The dependency parameters set
-`userspace.dataflow:retention_enabled` to `true` and
-`userspace.dataflow:retention_batch_size` to `1000`; the engine defaults remain
+`userspace.dataflow:retention_enabled` to `true`,
+`userspace.dataflow:finished_retention_days` to `30`, and
+`userspace.dataflow:retention_batch_size` to `1000`. The engine defaults remain
 30 days for `userspace.dataflow:diagnostic_retention_days` and 3600 seconds for
 `userspace.dataflow:retention_interval_seconds`.
 When every member of a terminal flow family has its last update older than the
@@ -118,10 +119,14 @@ missing step data, the inspector shows “Step data is no longer available” an
 when retention is enabled with a positive window, “Step data is kept for N days.”
 The window is informational; the separate workflow run-summary retention policy
 still applies.
-The engine removes at most 1,000 rows per table per hour from `dataflow_data` and
-`dataflow_commits`, with an hour between completed passes, so eligible writes
-above that nominal ceiling outpace cleanup and execution or contention lowers
-actual throughput.
+
+The same service deletes entire finished Dataflow families, including durable
+inputs, outputs, nodes and commits, once every member is terminal and last
+updated more than 30 days ago and the root has neither a `resume_handler` nor
+an `on_complete` handler. A family with an owner handler remains subject to
+its owner's deletion policy. Each pass continues through pages of up to 1,000
+diagnostic rows per table or candidate roots per page, then waits an hour
+before starting the next pass.
 
 ## Answer a round
 
