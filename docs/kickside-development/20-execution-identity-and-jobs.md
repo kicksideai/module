@@ -11,22 +11,25 @@ KickSide release source.
 
 `kickside.execution:execution_identity` is the sole constructor and resolver.
 A principal is `{ kind = "user" | "group" | "service", id = "..." }`. Its `id`
-is a canonical ID without a colon or whitespace. `capture()` selects the
-ambient caller; `capture({ principal = { kind = "user", id = "..." },
-component_id = id })` selects a delegated principal and binds a component
-root. `authorized_by`, `captured_at`, credentials, and links are derived by the
-owner and cannot be supplied in capture input. Selection is recorded at
-capture; `resolve()` checks current authority before execution. A policy must
-allow the authorizer to `security.actor.delegate` for `may_act_as` delegation.
+is a canonical ID without a colon or whitespace. When admitting durable work,
+call `capture_workload()` to select the ambient caller, or
+`capture_workload({ principal = { kind = "user", id = "..." }, component_id = id })`
+to select a delegated principal and bind a component root. The platform derives
+the authorizer, capture time, external link and admitted scope. Delegation
+requires the authorizer's `security.actor.delegate` permission.
 
-The persisted v2 object has `version`, `principal`, `authorized_by`, optional
-`component_id`, `credential_id`, `link_id`, and `captured_at`. `to_row` and
-`from_row` own the SQL representation (`actor_id`, `actor_context`). Do not
-construct those columns or actor keys by hand. Projection cursors, workflow runs, channel turns, and automation drives use
-the same model. Jobs carry no execution identity; each worker resolves the
-identity held by its owning domain record. A
-trusted deferred worker needs `kickside.execution.defer` on its owner entry;
-the Users scope resolver still checks the recorded principal and authorizer.
+Interactive MCP requests authenticate the bearer. For work admitted from such
+a request, the v3 workload identity records the admitted component scope.
+Logout, expiry, deletion or a later edit to the setup key leaves existing work
+under its recorded owner and scope. The worker checks the owner's current
+access and any retained external link. A normal user session can admit work
+without a setup key. Use `capture()` for request identities.
+
+`to_row` and `from_row` own the SQL representation (`actor_id`, `actor_context`).
+Projection cursors, workflow runs and automation drives resolve the identity
+held by their owning domain record. Jobs carry the locator of that record.
+A trusted deferred worker needs `kickside.execution.defer` on its owner entry.
+The Users scope resolver checks the recorded principal and authorizer.
 
 `_execution_identity` is a reserved component private-context key. An owner
 changes it through the ADMIN-gated `SET_EXECUTION_IDENTITY` path: the component

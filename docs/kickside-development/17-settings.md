@@ -302,10 +302,14 @@ The System page (`app/frontend/applications/main/src/pages/system.vue`) is
 purely declarative: it calls `GET /api/v1/settings/tabs` and renders what
 comes back. The endpoint is owned by the shell module
 (`platform/ui/src/api/list_settings_tabs.lua`), which discovers
-`ui.settings_tab` entries and sorts by `order`. Three independent
-registries assemble the page: tabs → the tab strip; the settings module's
+`ui.settings_tab` entries and sorts by `order`. The UI member capability
+lets signed-in users list tabs. Each tab declares the `access` capability
+the caller needs to see it. Three independent registries assemble the page: tabs → the tab strip; the settings module's
 own tab mounts `kickside-settings`, which fetches blocks → the left-nav;
 each block's namespace → the fields.
+
+Use `/system/<key>` to link directly to a tab. The System page shows an
+unavailable message when the requested tab is absent from the caller's tab list.
 
 Tab fields (top-level on the entry): `key` (required), `label` (defaults to
 `key`), `icon` (default `tabler:square`), `order` (default 100), `render` ∈
