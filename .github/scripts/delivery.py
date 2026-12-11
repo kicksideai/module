@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,9 +56,23 @@ def publish_command(module, version, dry_run):
 
 
 def publish(module, version, dry_run):
-    subprocess.run(publish_command(module, version, True), cwd=ROOT, check=True)
-    if not dry_run:
-        subprocess.run(publish_command(module, version, False), cwd=ROOT, check=True)
+    gate = os.environ.get('COMPAT_PUBLISH_GATE')
+    owned = os.environ.get('GITHUB_REPOSITORY_OWNER') == 'kicksideai' or module['organization'] == 'kickside'
+    if dry_run:
+        subprocess.run(publish_command(module, version, True), cwd=ROOT, check=True)
+        return
+    command = publish_command(module, version, False)
+    if owned and not gate:
+        raise ValueError('The internal compatibility policy is required (set COMPAT_PUBLISH_GATE)')
+    if gate:
+        if 'build' in module['targets']:
+            subprocess.run(['make', '-C', module['path'], 'build'], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, '-B', gate, '--repository', str(ROOT), '--module',
+                        module['path'], '--version', version, '--publish', '--publish-unchanged'],
+                       cwd=ROOT, check=True)
+    else:
+        subprocess.run(publish_command(module, version, True), cwd=ROOT, check=True)
+        subprocess.run(command, cwd=ROOT, check=True)
 
 
 if __name__ == '__main__':
