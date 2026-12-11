@@ -408,8 +408,10 @@ Files served by an existing `fs.directory` do not require a restart. Rebuild
 the files and reload the consuming page. A restart is required when the
 `fs.directory` or its routing declarations change only in the local YAML.
 
-First-boot note: the setup wizard is instance-scoped; an admin skips it for the
-whole instance server-side with `POST /api/v1/ui/splash/welcome/seen`.
+First-boot note: kickside/first-run sets up a fresh instance at `/setup`, from
+the administrator account through the workspace, and removes itself when the
+owner enters the workspace. An instance started with administrator credentials
+skips the account step.
 
 ## Standalone Resolution
 
