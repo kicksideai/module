@@ -129,9 +129,38 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: python3 .github/scripts/verify_release_pr.py
+    - name: Load internal compatibility policy
+      if: github.repository_owner == 'kicksideai'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/kickside-internal
+        ref: main
+        token: ${{ secrets.COMPAT_POLICY_READ_TOKEN }}
+        path: .git/compat-policy
+        persist-credentials: false
+    - name: Install compatibility gate dependencies
+      if: github.repository_owner == 'kicksideai'
+      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+    - name: Load the current KickSide application inventory
+      if: github.repository_owner == 'kicksideai'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/kickside
+        path: .git/compat-app
+        sparse-checkout: app
+        persist-credentials: false
+    - name: Cache declaration comparisons
+      if: github.repository_owner == 'kicksideai'
+      uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+      with:
+        path: .git/compat-publish
+        key: compat-publish-v1-${{ github.sha }}-${{ strategy.job-index }}
     - name: Publish the released module
       env:
+        COMPAT_PUBLISH_CACHE: ${{ github.workspace }}/.git/compat-publish
         WIPPY_TOKEN: ${{ secrets.WIPPY_TOKEN }}
+        COMPAT_APP_LOCKS: ${{ github.repository_owner == 'kicksideai' && format('{0}/.git/compat-app/app/wippy.lock', github.workspace) || '' }}
+        COMPAT_PUBLISH_GATE: ${{ github.repository_owner == 'kicksideai' && format('{0}/.git/compat-policy/kickside/ops/compat/publish.py', github.workspace) || '' }}
       run: python3 .github/scripts/delivery.py publish --module "$MODULE_PATH" --version "$RELEASE_VERSION"
   identity:
     runs-on: ubuntu-24.04
