@@ -2,7 +2,7 @@
 
 Do not open a public issue containing credentials, private customer data, or a
 working exploit. Use GitHub's private vulnerability reporting for this
-repository when available, or email [licensing@wippy.ai](mailto:licensing@wippy.ai).
+repository when available, or email [team@spiralscout.com](mailto:team@spiralscout.com).
 The latest release is supported. See the
 [organization security policy](https://github.com/kicksideai/.github/blob/main/SECURITY.md) for reporting details.
 
