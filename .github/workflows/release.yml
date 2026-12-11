@@ -140,7 +140,10 @@ jobs:
         persist-credentials: false
     - name: Install compatibility gate dependencies
       if: github.repository_owner == 'kicksideai'
-      run: python3 -m pip install -r .git/compat-policy/ci/requirements.txt
+      run: |
+        python3 -m venv "$RUNNER_TEMP/compat-python"
+        "$RUNNER_TEMP/compat-python/bin/python" -m pip install -r .git/compat-policy/ci/requirements.txt
+        echo "$RUNNER_TEMP/compat-python/bin" >> "$GITHUB_PATH"
     - name: Load the current KickSide application inventory
       if: github.repository_owner == 'kicksideai'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
