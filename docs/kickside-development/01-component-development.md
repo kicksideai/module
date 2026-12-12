@@ -14,11 +14,18 @@ Use a component when the thing has any of these properties:
 - it appears in lists or navigation
 - it has public renderable state
 - it has private configuration
-- it owns other data or a backing store
+- it owns other data or a backing store that its owner manages through it
 - it needs deletion/teardown
 
 Examples: knowledge bases, uploads surfaces, connections, automations, inboxes,
 agents, skills, and provider resources.
+
+A component is something a person owns, sees, opens or shares. Internal state of
+a module is never a component: a uniqueness table, a counter, a lock, an index,
+a cache or a registry of the module's own records lives in the module's own
+database tables and has no access list. "It needs a thread" or "it needs a
+place to keep data" is not a reason to declare a component. If no person would
+ever open or share the thing, keep it in the module's storage.
 
 ## Component Row Shape
 
@@ -349,6 +356,12 @@ Requirements for a kind to be picked up:
 - `provision.scope` selects per-`user` or per-system instances;
   `provision.grants` adds grants beyond the owner's implicit FULL
   (`core/component/src/autoinit.lua`).
+
+A static `provision.grants` entry names only an identity the module declares
+itself, such as its own service principal. A module does not declare a
+requirement that feeds `provision.grants`, and it does not ask the host for a
+group, user or grant entry. See
+[Policies decide capabilities](23-security-and-module-access.md#policies-decide-capabilities).
 
 Ids are deterministic: `component_id(scope_key, class)` is an HMAC-SHA256
 (namespace `kickside.autoinit`), so `ensure` converges — safe to run on every
