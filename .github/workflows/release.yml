@@ -31,7 +31,7 @@ jobs:
     needs: checks
     runs-on: kickside-k3s
     container:
-      image: 100.70.10.45:32443/ci/runner-tools@sha256:9b5cb4c5c47de7a0aa03949c53b6438482e714b49f69df3be259c9fe7333ef5e
+      image: 100.70.10.45:32443/ci/runner-tools@sha256:06a6ff27c31f4d74418a2da3081762c61d8043bca6866e5b5bfaae81ddf1f456
     timeout-minutes: 20
     permissions:
       contents: read
@@ -67,7 +67,7 @@ jobs:
     - identity
     runs-on: kickside-k3s
     container:
-      image: 100.70.10.45:32443/ci/runner-tools@sha256:9b5cb4c5c47de7a0aa03949c53b6438482e714b49f69df3be259c9fe7333ef5e
+      image: 100.70.10.45:32443/ci/runner-tools@sha256:06a6ff27c31f4d74418a2da3081762c61d8043bca6866e5b5bfaae81ddf1f456
     timeout-minutes: 20
     permissions:
       contents: write
@@ -105,7 +105,7 @@ jobs:
     needs: release
     runs-on: kickside-k3s
     container:
-      image: 100.70.10.45:32443/ci/runner-tools@sha256:9b5cb4c5c47de7a0aa03949c53b6438482e714b49f69df3be259c9fe7333ef5e
+      image: 100.70.10.45:32443/ci/runner-tools@sha256:06a6ff27c31f4d74418a2da3081762c61d8043bca6866e5b5bfaae81ddf1f456
     timeout-minutes: 30
     permissions:
       contents: read
@@ -146,7 +146,7 @@ jobs:
   identity:
     runs-on: kickside-k3s
     container:
-      image: 100.70.10.45:32443/ci/runner-tools@sha256:9b5cb4c5c47de7a0aa03949c53b6438482e714b49f69df3be259c9fe7333ef5e
+      image: 100.70.10.45:32443/ci/runner-tools@sha256:06a6ff27c31f4d74418a2da3081762c61d8043bca6866e5b5bfaae81ddf1f456
     permissions:
       contents: read
     outputs:
