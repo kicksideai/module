@@ -24,12 +24,18 @@ env:
   ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
   RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') || startsWith(github.ref_name,
     'release-please--') }}
+defaults:
+  run:
+    shell: bash
+
 jobs:
   secret-scan:
-    uses: kicksideai/.github/.github/workflows/secret-scan.yml@5401fa65bed7d8648125957520e94206ed1ffd0b
+    uses: kicksideai/.github/.github/workflows/secret-scan.yml@6b9a6fad9c1171d8d140ef46dbc1744b0f813871
   legal-check:
     name: Third-party notices and SPDX headers
-    runs-on: ubuntu-24.04
+    runs-on: kickside-k3s
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -40,7 +46,9 @@ jobs:
         base: ${{ github.event.pull_request.base.sha }}
   modules:
     name: ${{ matrix.module }} / ${{ matrix.engine }}
-    runs-on: ubuntu-24.04
+    runs-on: kickside-k3s
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -117,9 +125,8 @@ jobs:
         env:
           POSTGRES_USER: kickside
           POSTGRES_PASSWORD: kickside
+          PGPORT: '5433'
           POSTGRES_DB: postgres
-        ports:
-        - 5433:5432
         options: --health-cmd "pg_isready -U kickside -d postgres" --health-interval
           5s --health-timeout 5s --health-retries 10
     steps:
@@ -148,4 +155,5 @@ jobs:
       run: git diff --exit-code -- static/
     defaults:
       run:
+        shell: bash
         working-directory: source
