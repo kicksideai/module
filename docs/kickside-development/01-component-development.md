@@ -314,21 +314,39 @@ lifecycle reaper; the only difference is the access gate
 
 1. `begin_delete` checks caller DELETE access and commits the `deleting_at`
    fence before cleanup; `system_delete` uses the same fence without the caller gate.
-2. `run_deletable` — if the binding implements `kickside.contract:deletable`,
+   The component's placed custody (children whose `owner` meta and parent are
+   the component, recursively, at most 100) is admitted with it: each child's
+   `delete_admission` runs, and a live child anywhere in that subtree that the
+   component does not own refuses the delete with `CONFLICT` details
+   `{code="component_delete_blocked_by_child", component_id, reason="not_owned",
+   child={component_id, impl_id, title}}` (`hidden_child=true` instead of
+   `child` when the caller cannot read it). A refused child admission answers
+   `reason="child_refused"` with the child's error as `cause`; more than 100
+   owned components answer `code="owned_children_limit"`.
+2. Custody first: the delete job marks each placed custody child and enrolls
+   its own delete job, waits until none remains, and fails naming a child whose
+   job is dead or cancelled. Root-placed attachments stay with the reaper.
+3. `run_deletable` — if the binding implements `kickside.contract:deletable`,
    open it with the private context plus `component_id` and call `:delete({})`
    for the impl's own backing-data teardown.
-3. `unregister` consumes the committed fence without repeating authorization
+4. `unregister` consumes the committed fence without repeating authorization
    after retention removes grants. It removes the component row, meta, and access
    rows, appends the `deleted` lifecycle event, and records a durable primary-thread
-   reap pointer in the same transaction. Direct children fail the delete unless
-   `child_policy="reparent_root"` is passed.
-4. `purge_primary_thread` reaps the component's event log after unregister commits.
+   reap pointer in the same transaction. With `child_policy="reparent_root"` the
+   children it does not own are re-rooted.
+5. `purge_primary_thread` reaps the component's event log after unregister commits.
    A failed or bounded purge retains its pointer for retention continuation;
    the public response reports the committed deletion and reap outcome. The
    pointer disappears only after the purge supplies completion proof.
 
 Ownership and placement are different relations: ownership drives lifecycle
-reaping, while `parent_id` is only placement. The workspace is a view, not an
+reaping, while `parent_id` is only placement. A placed custody child stays under
+its owner: moving it to another parent is refused with
+`{reason="placement_custody"}`. A child becomes owned at creation through
+`register_owned_child`, or through an automation install with
+`install_type_selected(type, input, {parent_id, owned = true, ...})`; either way
+the parent kind's `meta.owned_child_producers` must list the child kind with the
+calling function as producer. The workspace is a view, not an
 owner: workspace entries are placements or pointers, and backing data lives and
 dies in its home surface or with the owner lifecycle. Deleting a workspace
 folder deletes descendant workspace entries only; pinned/provisioned/system
