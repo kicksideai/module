@@ -409,9 +409,8 @@ the files and reload the consuming page. A restart is required when the
 `fs.directory` or its routing declarations change only in the local YAML.
 
 First-boot note: a fresh instance opens `/setup`, where the first administrator
-creates the account and continues through `kickside/first-run`'s setup page.
-Finish later leaves a Finish setup splash for that administrator; Enter
-workspace removes `kickside/first-run`.
+creates the account. The workspace then offers `kickside/first-run`'s checklist
+at each sign-in; finishing or skipping it removes `kickside/first-run`.
 
 ## Standalone Resolution
 

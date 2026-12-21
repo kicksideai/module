@@ -8,13 +8,16 @@ example.
 
 ## Manifest and dependencies
 
-`wippy.yaml` declares `organization`, `module`, description, license,
+`wippy.yaml` declares `organization`, `module`, `type`, description, license,
 repository, keywords, `embed` for built `fs.directory` assets, and `exclude`
 patterns for harness, generated state, source maps, and unshipped files. It
 has no pinned release `version`: the Hub publisher selects the immutable
 release version. Add `exclude_meta.type: [test]` for test entries and exclude
 `test/**` and `test:**` so harness files and entries stay out of the module.
 Commit the generated `static/` bundle when the module owns a web component.
+
+`type: plugin` is a module a person installs from the catalog; `type: library`
+comes with other modules and is not offered in the catalog.
 
 Dependencies are `ns.dependency` entries in source with `component:
 organization/module` and `version: "*"` or a `>=` compatibility range.

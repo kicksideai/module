@@ -239,9 +239,16 @@ Current examples:
 `kickside.agents.traits:artifacts` is the public **Artifacts** capability. New
 user agents receive it by default from both registry and HTTP creation paths;
 existing agents retain their persisted capability set, and an explicit empty
-`traits` array remains an opt-out (`platform/agents/src/types.lua`,
+`traits` array on create remains an opt-out (`platform/agents/src/types.lua`,
 `platform/agents/src/registry/agents.lua`,
 `platform/agents/src/binding/user_agents_func.lua`).
+
+`agent_types.default_traits()` owns the default list. A creation path sends no
+`traits`, or composes its additions with `agent_types.with_default_traits()`;
+it never repeats the ids. `GET /agents/traits` marks the defaults with
+`default: true`, which the agent editor selects for a new agent. The Platform
+tool's `upsert_agent` adds its `traits` to the defaults on create and keeps the
+defaults an existing agent still has; `update_agent` takes the exact list.
 
 The capability contributes `CreateArtifact` plus a bounded live catalog of
 approved page and component identifiers. `CreateArtifact` is intentionally not
