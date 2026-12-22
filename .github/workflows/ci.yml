@@ -30,12 +30,10 @@ defaults:
 
 jobs:
   secret-scan:
-    uses: kicksideai/.github/.github/workflows/secret-scan.yml@6b9a6fad9c1171d8d140ef46dbc1744b0f813871
+    uses: kicksideai/.github/.github/workflows/secret-scan.yml@deec407c41e1f07241c4c8ae162b94e77e9594f2
   legal-check:
     name: Third-party notices and SPDX headers
-    runs-on: kickside-k3s
-    container:
-      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
+    runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -46,6 +44,7 @@ jobs:
         base: ${{ github.event.pull_request.base.sha }}
   modules:
     name: ${{ matrix.module }} / ${{ matrix.engine }}
+    if: ${{ !startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: kickside-k3s
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
@@ -127,6 +126,120 @@ jobs:
           POSTGRES_PASSWORD: kickside
           PGPORT: '5433'
           POSTGRES_DB: postgres
+        options: --health-cmd "pg_isready -U kickside -d postgres" --health-interval
+          5s --health-timeout 5s --health-retries 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+        path: source
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+      with:
+        version: 0.3.66a
+        hub-url: https://hub.wippy.ai
+    - name: Check template and handbook provenance
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/.scratch"
+        export TMPDIR="$GITHUB_WORKSPACE/.scratch"
+        make check check-handbook
+    - name: Build, lint and Lua module tests
+      run: ${{ matrix.commands }}
+    - name: Test starter page refresh
+      run: make test-ui
+    - name: Check committed static bundle freshness
+      run: git diff --exit-code -- static/
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+  modules-fork:
+    name: ${{ matrix.module }} / ${{ matrix.engine }} (fork)
+    if: ${{ startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - module: .
+          engine: sqlite
+          commands: "set -euo pipefail\nsource_root=\"$PWD\"\nexport TMPDIR=\"$source_root/.scratch\"\
+            \nmkdir -p \"$TMPDIR\"\nnpm --prefix ui ci\nnpm --prefix ui run type-check\n\
+            npm --prefix ui run build\ncd test\nwippy update\nwippy lint  \nwippy\
+            \ test  2>&1 | tee .wippy-test.log\nsed -E 's/\\x1B\\[[0-?]*[ -/]*[@-~]//g'\
+            \ .wippy-test.log > .wippy-test.clean.log\nawk '/No tests found/ { empty=1\
+            \ } /^[[:space:]]*FAILED([[:space:]]|$)/ { failed=1 } /^[[:space:]]*PASSED([[:space:]]|$)/\
+            \ { passed=1 } END { exit(empty || failed || !passed) }' .wippy-test.clean.log\n\
+            cd \"$source_root\"\nversion=$(jq -er --arg path . '.[$path]' .release-please-manifest.json)\n\
+            wippy publish --config . --version \"$version\" --dry-run --create --module-visibility\
+            \ private --module-type plugin --embed acme.starter:ui_fs\n"
+        - module: .
+          engine: postgres
+          commands: 'set -euo pipefail
+
+            source_root="$PWD"
+
+            export TMPDIR="$source_root/.scratch"
+
+            mkdir -p "$TMPDIR"
+
+            npm --prefix ui ci
+
+            npm --prefix ui run type-check
+
+            npm --prefix ui run build
+
+            cd test
+
+            wippy update
+
+            databases=()
+
+            cleanup_databases() { for database in "${databases[@]}"; do dropdb "$database";
+            done; }
+
+            trap cleanup_databases EXIT
+
+            database="ci_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_0"
+
+            createdb "$database"
+
+            databases+=("$database")
+
+            wippy lint  --profile postgres --set "vars.pg_database=${databases[0]}"
+            --set vars.pg_host=127.0.0.1 --set vars.pg_port=5433
+
+            wippy test --profile postgres --set "vars.pg_database=${databases[0]}"
+            --set vars.pg_host=127.0.0.1 --set vars.pg_port=5433 2>&1 | tee .wippy-test.log
+
+            sed -E ''s/\x1B\[[0-?]*[ -/]*[@-~]//g'' .wippy-test.log > .wippy-test.clean.log
+
+            awk ''/No tests found/ { empty=1 } /^[[:space:]]*FAILED([[:space:]]|$)/
+            { failed=1 } /^[[:space:]]*PASSED([[:space:]]|$)/ { passed=1 } END { exit(empty
+            || failed || !passed) }'' .wippy-test.clean.log
+
+            cd "$source_root"
+
+            version=$(jq -er --arg path . ''.[$path]'' .release-please-manifest.json)
+
+            wippy publish --config . --version "$version" --dry-run --create --module-visibility
+            private --module-type plugin --embed acme.starter:ui_fs
+
+            '
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: kickside
+          POSTGRES_PASSWORD: kickside
+          PGPORT: '5433'
+          POSTGRES_DB: postgres
+        ports:
+        - 5433:5433
         options: --health-cmd "pg_isready -U kickside -d postgres" --health-interval
           5s --health-timeout 5s --health-retries 10
     steps:
