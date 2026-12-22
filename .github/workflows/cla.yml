@@ -15,6 +15,6 @@ permissions:
 
 jobs:
   check:
-    uses: kicksideai/.github/.github/workflows/cla.yml@6b9a6fad9c1171d8d140ef46dbc1744b0f813871
+    uses: kicksideai/.github/.github/workflows/cla.yml@76e4714d2c2406501652105e28e6910b74ca28a0
     secrets:
       CLA_TOKEN: ${{ secrets.CLA_TOKEN }}
