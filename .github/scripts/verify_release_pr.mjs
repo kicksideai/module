@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Require a merged Release Please PR with successful CI before publication.
 import { execFileSync } from 'node:child_process'
 

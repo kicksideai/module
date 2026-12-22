@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Resolve the baseline when a GitHub snapshot starts a new commit history.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'

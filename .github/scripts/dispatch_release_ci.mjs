@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Dispatch CI for Release Please proposals created with the workflow token.
 import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Publish the initialized module after its Release Please PR is verified.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
