@@ -23,9 +23,7 @@ check:
 	node --test scripts/check-connection-secrets.test.mjs
 	node scripts/test-initializer.mjs
 	node .github/scripts/test_release_workflow.mjs
-	python3 -B .github/scripts/test_delivery.py
-	python3 -B .github/scripts/test_dispatch_release_ci.py
-	python3 -B .github/scripts/test_release_baseline.py
+	node --test .github/scripts/delivery.test.mjs .github/scripts/dispatch_release_ci.test.mjs .github/scripts/prepare_release_baseline.test.mjs
 	node .github/scripts/test_release_dry_run.cjs
 build:
 	npm --prefix ui run build

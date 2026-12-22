@@ -50,7 +50,7 @@ jobs:
       with:
         node-version: '22'
     - name: Resolve snapshot release baseline
-      run: python3 .github/scripts/prepare_release_baseline.py
+      run: node .github/scripts/prepare_release_baseline.mjs
     - name: Release Please dry run
       env:
         GH_TOKEN: ${{ github.token }}
@@ -85,7 +85,7 @@ jobs:
     - name: Resolve snapshot release baseline
       env:
         GH_TOKEN: ${{ github.token }}
-      run: python3 .github/scripts/prepare_release_baseline.py --persist
+      run: node .github/scripts/prepare_release_baseline.mjs --persist
     - name: Release Please
       id: release
       uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
@@ -99,7 +99,7 @@ jobs:
         RELEASE_PRS: ${{ steps.release.outputs.prs }}
       run: 'set -euo pipefail
 
-        python3 .github/scripts/dispatch_release_ci.py'
+        node .github/scripts/dispatch_release_ci.mjs'
   publish:
     if: ${{ needs.release.outputs.releases_created == 'true' }}
     needs: release
@@ -129,8 +129,6 @@ jobs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
-    - name: Install Python gate dependencies
-      run: python3 -m pip install PyYAML
     - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
       with:
         version: 0.3.66a
@@ -138,11 +136,11 @@ jobs:
     - name: Verify release PR CI
       env:
         GH_TOKEN: ${{ github.token }}
-      run: python3 .github/scripts/verify_release_pr.py
+      run: node .github/scripts/verify_release_pr.mjs
     - name: Publish the released module
       env:
         WIPPY_TOKEN: ${{ secrets.WIPPY_TOKEN }}
-      run: python3 .github/scripts/delivery.py publish --module "$MODULE_PATH" --version "$RELEASE_VERSION"
+      run: node .github/scripts/delivery.mjs publish --module "$MODULE_PATH" --version "$RELEASE_VERSION"
   identity:
     runs-on: kickside-k3s
     container:
