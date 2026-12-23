@@ -9,7 +9,7 @@ const makefile = await readFile(resolve(root, 'Makefile'), 'utf8')
 const ci = await readFile(resolve(root, '.github/workflows/ci.yml'), 'utf8')
 
 assert.match(workflow, /googleapis\/release-please-action@/)
-assert.match(workflow, /\.github\/scripts\/delivery\.py publish/)
+assert.match(workflow, /\.github\/scripts\/delivery\.mjs publish/)
 assert.match(workflow, /ref: \$\{\{ env\.RELEASE_TAG \}\}/)
 assert.doesNotMatch(workflow, /\bgit (?:checkout|switch)\b/)
 assert.match(makefile, /Releases use GitHub Release Please \(\.github\/workflows\/release\.yml\)\./)
