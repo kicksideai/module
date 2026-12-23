@@ -30,7 +30,7 @@ defaults:
 
 jobs:
   secret-scan:
-    uses: kicksideai/.github/.github/workflows/secret-scan.yml@deec407c41e1f07241c4c8ae162b94e77e9594f2
+    uses: kicksideai/.github/.github/workflows/secret-scan.yml@84995cf45e906d30492cc4a91d0760b6ffb4644e
   legal-check:
     name: Third-party notices and SPDX headers
     runs-on: ubuntu-24.04
@@ -39,7 +39,7 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
-    - uses: kicksideai/.github/actions/legal-check@e1186b6a3f9aac84125b7d5300077b7b23a70804
+    - uses: kicksideai/.github/actions/legal-check@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
         base: ${{ github.event.pull_request.base.sha }}
   modules:
@@ -137,9 +137,9 @@ jobs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
-    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
-        version: 0.3.66a
+        version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Check template and handbook provenance
       run: |
@@ -251,9 +251,9 @@ jobs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
-    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
-        version: 0.3.66a
+        version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Check template and handbook provenance
       run: |
