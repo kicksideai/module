@@ -75,8 +75,8 @@ evidence directory. Authenticate to the Hub with `wippy auth login` before runni
 the publish command.
 
 ```bash
-python3 scripts/publish-release-modules.py --repository . --evidence "$RELEASE_EVIDENCE" --verify-only
-python3 scripts/publish-release-modules.py --repository . --evidence "$RELEASE_EVIDENCE"
+node scripts/publish-release-modules.mjs --repository . --evidence "$RELEASE_EVIDENCE" --verify-only
+node scripts/publish-release-modules.mjs --repository . --evidence "$RELEASE_EVIDENCE"
 ```
 
 The publisher checks the tagged commit's parent and source tree against the

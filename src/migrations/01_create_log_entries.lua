@@ -14,7 +14,7 @@ return require("migration").define(function()
                         UNIQUE (origin, sink_op, idempotency_key)
                     );
                 ]])
-                if err then error("Failed to create acme_starter_log_entries: " .. err) end
+                if err then error(errors.wrap(err, "Failed to create acme_starter_log_entries")) end
             end)
             down(function(db) db:execute("DROP TABLE acme_starter_log_entries") end)
         end)
@@ -32,7 +32,7 @@ return require("migration").define(function()
                         UNIQUE (origin, sink_op, idempotency_key)
                     )
                 ]])
-                if err then error("Failed to create acme_starter_log_entries: " .. err) end
+                if err then error(errors.wrap(err, "Failed to create acme_starter_log_entries")) end
             end)
             down(function(db) db:execute("DROP TABLE acme_starter_log_entries") end)
         end)

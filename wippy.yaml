@@ -1,5 +1,6 @@
 organization: acme
 module: starter
+type: plugin
 description: Starter module scaffold — a writable log sink published as an automation port, persisted rows, a status API, and a web-component page.
 # Pick the license your distribution requires; KickSide core uses LicenseRef-KickSide-Community-1.0.
 license: MIT

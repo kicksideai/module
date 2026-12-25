@@ -88,6 +88,25 @@ instead of creating feature-specific frameworks.
 5. Add tool metadata for display and LLM use.
 6. Add tests with a non-admin actor when access matters.
 
+## Tool That Asks First
+
+1. Decide whether the tool destroys, sends outward, changes access, spends or
+   runs code. If not, leave it untagged.
+2. Add `approval` to its `meta`:
+
+   ```yaml
+   approval:
+     required: true
+     summary: "Remove {member} from {workspace}"
+     note: "They lose access at once."
+   ```
+
+3. For an action tool, list only the critical values of its enum argument:
+   `when: { action: [delete_view] }`, with `summary` as a map per listed value.
+4. Read the sentence as the person will: short, concrete, no ids.
+5. Test the declaration: a listed action asks, an unlisted one runs, and a
+   secret argument never appears in the sentence.
+
 ## Scheduled Action
 
 1. The Automation kind declares a timer drive and cadence.
@@ -95,3 +114,13 @@ instead of creating feature-specific frameworks.
 3. The owner resolves its stored execution identity at the boundary.
 4. The action writes durable events or component public meta through canonical owners.
 5. Deleting the Automation tears down the drive.
+
+## Dashboard Powered By A Scheduled Workflow
+
+Power dashboards from any module or tool without writing custom host Lua or raw cross-module SQL:
+
+1. Create and publish a Workflow (`kickside/workflows`) whose steps call the canonical tools or Blocks of the source modules (for example AQA, Work, CRM, GitHub, or HubSpot) and assemble a typed Finish `output_schema`.
+   - Return a single array/object at Finish to expose `workflow:<workflow_id>`, or return named top-level array/object fields (such as `{ summary, by_area, recent_runs }`) so one Workflow exposes multiple datasets (`workflow:<workflow_id>.summary`, `workflow:<workflow_id>.by_area`, `workflow:<workflow_id>.recent_runs`).
+2. Attach a recurring or event-driven Automation (`kickside/automation` targeting `kickside.workflows:run_sink`) so the Workflow refreshes on your desired cadence.
+3. Activate `kickside.dashboards.agent:dashboards_mcp` (provided by `kickside/dashboards`, not the `kickside/dashboard` workspace start page).
+4. Discover the Workflow's readable targets through `kickside.data:readable` (`kickside.workflows.data:readable`) and bind KPI tiles, charts, and tables directly to those targets. Every viewer's access is enforced by the Workflow component's `READ` ACL.

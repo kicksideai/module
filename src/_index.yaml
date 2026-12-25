@@ -8,6 +8,7 @@ entries:
     meta:
       title: Acme Starter
       description: Starter module scaffold — a writable log sink published as an automation port, persisted rows, a status API, and a web-component page.
+      readme: file://README.md
 
   # acme.starter:dep.kickside.contract
   - version: "*"

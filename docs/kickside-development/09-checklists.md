@@ -71,6 +71,9 @@ official Wippy frontend compliance checklist.
 - Reply provider is separate from responder execution identity.
 - Upload/content access uses contracts or signed tokens.
 - Deletion removes provider data and component state.
+- Every tool that destroys, sends outward, changes access, spends or runs code
+  declares `meta.approval` with a sentence (`summary`); action tools list
+  their critical actions with `when`.
 
 ## Publishing Checklist
 
