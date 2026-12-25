@@ -12,8 +12,25 @@ entries:
     modules:
       - http
       - security
+      - logger
     imports:
       repo: acme.starter.persist:repo
+      http_errors: kickside.contract:http_errors
+
+  # acme.starter.api:get_status_lib
+  - name: get_status_lib
+    kind: library.lua
+    meta:
+      private: true
+      comment: Internal library view of get_status for direct dependency-injected testing.
+    source: file://get_status.lua
+    modules:
+      - http
+      - security
+      - logger
+    imports:
+      repo: acme.starter.persist:repo
+      http_errors: kickside.contract:http_errors
 
   # acme.starter.api:get_status.endpoint
   - name: get_status.endpoint

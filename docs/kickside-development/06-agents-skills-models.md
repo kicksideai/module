@@ -36,6 +36,8 @@ Trait entry fields (`platform/knowledge/src/traits/_index.yaml`):
 - **`meta.public: true`** — Offered in the Capabilities picker
 - **`meta.private: true`** — Never listed; resolver-attached only
 - **`meta.web_component`** — Config UI element for the trait
+- **`meta.provider`** — Connection provider whose connections the config element offers
+- **`meta.provider_contract`** — Contract id; the config element offers the connections of every provider that has a binding of it, instead of one `meta.provider`
 - **`meta.context_schema`** — JSON schema for the trait's `trait_contexts` payload; properties carry `role: picker\|value` and their own `web_component`
 - **`prompt`** — Static prompt injected while the trait is active
 - **`build_func_id`** — Function run once at compile; folds config context into the prompt
@@ -234,6 +236,77 @@ Current examples:
   `_control` directive; a tool that returns either Markdown or a control
   object declares `output_schema` as a `oneOf`.
 
+### Ask the person before a tool runs
+
+Every KickSide agent carries native tool-call approval
+(`wippy.session.traits:tool_approval`, attached by the agent resolver in its
+default mode `require: marked`). A tool asks before it runs when its registry
+meta declares it.
+
+What to tag: tools that destroy (delete, overwrite, revoke), send outward
+(mail, messages, posts, webhooks, other people's systems), change access
+(members, roles, sharing, connections), spend (paid calls, purchases, quotas)
+or run code. Leave reads and easily undone workspace writes untagged.
+
+```yaml
+    meta:
+      type: tool
+      title: Send mail
+      approval:
+        required: true
+        summary: "Send mail to {to}: {subject}"
+        note: "Mail leaves the workspace and cannot be recalled."
+```
+
+- `summary` is the card's line: a sentence with the call's own values.
+  `{name}` is a top-level argument, `{a.b}` and `{items.0}` walk objects and
+  arrays, `{{` `}}` are literal braces. Write it in the person's terms: who or
+  what the call affects, never ids or internal names. Values are escaped,
+  secret arguments (schema `writeOnly`, `meta.display.sensitive.arguments`)
+  show as `[hidden: sensitive]`, long values are cut.
+- `note` is a short reason shown with the card's details.
+- An action tool that mixes harmless and destructive actions behind one enum
+  argument asks only for the listed actions:
+
+  ```yaml
+      approval:
+        required: true
+        when: { action: [delete_issue, delete_project] }
+        summary:
+          delete_issue: "Delete issue {id}"
+          delete_project: "Delete project {id}"
+        note: "Deleting cannot be undone."
+  ```
+
+  The argument's input schema must declare the `enum`. A value that is not
+  exactly one of its members asks too. Keep `required: true` beside `when`:
+  an older Session ignores `when` and then asks for every action.
+- `approve_all: true` offers "Approve all for this tool" for the rest of the
+  conversation; without it every call asks.
+
+What the person sees: in a chat, a card "Run Send mail?" with the sentence,
+"Asked by {agent}", Approve, Deny, "Deny and tell the assistant what to do
+instead", and the note under Details. In a bot, channel or automation
+conversation nobody watches a chat window: the request becomes an
+"Approve: Send mail" item in the session owner's Inbox with the sentence, who
+asks and a link to the conversation; the run waits until its deadline and
+continues after Approve, or reports that the tool did not run. A tool without
+`summary` shows its arguments instead.
+
+What authors get wrong:
+
+- **Approval is not access.** An approved call still runs under the person's
+  roles; a call their roles refuse is refused after the approval.
+- **A private tool cannot be tagged.** It cannot show a card, so a tagged
+  private tool never runs (the session logs `private_approval_required`).
+- **An agent step inside a workflow runs without asking.** The person who
+  built the workflow placed that step; Dataflow, automations and the tools of a
+  delegated agent are not checked.
+- **A malformed `approval` value asks.** Unknown forms read as `required`; a
+  `when` the schema does not back asks for every call.
+- **Remote MCP tools share one entry.** Every tool of a remote MCP connection
+  is `kickside.mcp_client:invoke_tool`; a tag there applies to all of them.
+
 ## Rich Artifacts
 
 `kickside.agents.traits:artifacts` is the public **Artifacts** capability. New
@@ -261,18 +334,47 @@ The tool accepts exactly one content mode
 
 1. bounded Markdown or HTML text with its required `content_type`
    (`text/markdown` or `text/html`);
-2. an auto-registered component tag present in the live component registry;
-3. a component or page registry id from which the server constructs package
+2. a chart spec (`chart`: `kind` bar, line, area or pie; `labels`; `series`
+   with one value per label; optional `title`, `caption`, `units`), which the
+   tool draws on the server into SVG with a data table and stores as Markdown
+   (`platform/agents/src/traits/chart_svg.lua`);
+3. an auto-registered component tag present in the live component registry;
+4. a component or page registry id from which the server constructs package
    JSON.
 
 Arbitrary package JSON, unregistered tags, mixed modes, unknown registry ids,
-undeclared or unsafe component props, oversized props, and empty content fail
-before an artifact control record is emitted. Component props are validated
-against the live projected JSON schema and cannot set event-handler or
-host-control attributes. Catalog output is sorted, deduplicated,
-identifier-only, and bounded so registry descriptions cannot become artifact
-prompt instructions
+undeclared or unsafe component props, oversized props, charts that cannot be
+drawn and empty content fail before an artifact control record is emitted.
+Component props are validated against the live projected JSON schema and
+cannot set event-handler or host-control attributes. The catalog appended to
+the prompt lists each approved component tag with its declared description,
+its props (name, type, meaning) and a tiny example call, from the same
+projected metadata the tool validates against; package ids stay
+identifier-only. Declared text is cut to one bounded line
 (`platform/agents/src/traits/build_artifacts_catalog.lua`).
+
+### What renders where
+
+- Markdown (documents, tables, code): rendered and sanitized in the thread;
+  rendered in the side panel.
+- Chart spec: an SVG chart and its data table, the same in the thread and the
+  side panel.
+- Component tag (diagrams and math through `wc-render-markdown`): mounted in
+  both.
+- HTML: sanitized in the thread (no script, no `style`, no classes beyond the
+  allowlist); runs with its script in the side panel.
+
+- HTML that carries `<script>` is placed in the side panel (`render`
+  `standalone`) unless the author asks for a frame (`inline-interactive`):
+  inline it would render half-stripped.
+- The thread's SVG allowlist is the facade parameter `allow_additional_tags`
+  (`app/src/app/deps/_index.yaml`); the Host compares attribute names with
+  their case, so camel-case SVG attributes are listed as SVG spells them
+  (`viewBox`).
+- In a chat whose agent carries tool approval, the Host runs every artifact
+  isolated (opaque origin, no token) and mounts no component tag except
+  `wippy-form`; Session refuses to store tag and package artifacts there
+  (`isolation_required`). Diagrams and math have no path in such a chat yet.
 
 The tool returns `_control.artifacts` with canonical
 `display_type: standalone|inline`; `type` is reserved for the persisted artifact
@@ -365,8 +467,9 @@ Agent config persists in the component's private context as `AgentConfig`
    READ access (lines 124-145, 183-194).
 3. Rejects components whose `impl_id` is not `kickside.agents:user_agent`.
 4. Builds traits from `private_ctx.traits`, attaching validated per-trait
-   `context` and `agent_options`; seeds master-trait runtime context
-   (lines 221-264).
+   `context` and `agent_options`, appends `wippy.session.traits:tool_approval`
+   unless the agent lists it, and seeds master-trait runtime context
+   (lines 221-264). Registry agents get the approval trait too.
 5. Auto-attaches the private `delegate` trait when delegates exist and turns
    each delegate into a sanitized LLM tool (lines 273-302).
 6. Copies `private_ctx.tools` verbatim into the tool list (lines 266-271).

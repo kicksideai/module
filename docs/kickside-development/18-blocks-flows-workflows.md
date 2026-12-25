@@ -196,6 +196,16 @@ records the version. Launch remints native node and data ids for an independent
 Dataflow run. The UI is one consumer of the same Block catalog; it does not own
 Block execution.
 
+### Readable workflow outputs (`kickside.data:readable`)
+
+`kickside/workflows` implements `kickside.data:readable` at
+`kickside.workflows.data:readable`. Every published Workflow readable by the
+caller exposes its latest completed run's Finish output as `workflow:<workflow_id>`
+and exposes each top-level structured Finish field (array or object) as
+`workflow:<workflow_id>.<field>`. Combined with an Automation schedule, this is
+the canonical declarative pipeline for powering Dashboards (`kickside/dashboards`)
+from any module's tools without custom host code or direct SQL against foreign tables.
+
 ## Ports
 
 Port is one word with two precise declaration locations:

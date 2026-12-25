@@ -52,8 +52,14 @@ The model is intentionally small:
   - **Meaning:** One native executable DAG and durable run
   - **Canonical home:** `wippy/dataflow`
 - **Workflow**
-  - **Meaning:** Versioned visual Flow definition
-  - **Canonical home:** optional `kickside/workflows`
+  - **Meaning:** Versioned visual Flow definition whose latest completed outputs are also readable via `kickside.data:readable`
+  - **Canonical home:** optional `kickside/workflows` (`kickside.workflows.data:readable`)
+- **Readable dataset**
+  - **Meaning:** Actor-scoped, structural read interface for tables, snapshots, and dashboards
+  - **Canonical home:** `kickside.data:readable`
+- **Dashboard**
+  - **Meaning:** Declarative multi-tile analytics view reading `kickside.data:readable` targets
+  - **Canonical home:** `kickside/dashboards` (`kickside.dashboards.agent:dashboards_mcp`; do not confuse with `kickside/dashboard`, which is the workspace start page)
 - **Port**
   - **Meaning:** Named connection point
   - **Canonical home:** Block `data.block.ports` or standalone `kickside.automation.port`

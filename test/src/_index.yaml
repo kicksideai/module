@@ -22,10 +22,11 @@ entries:
       group: Acme Starter
       suite: acme_starter
     source: file://log_test.lua
-    modules: [funcs, registry, security, channel, time, uuid, process]
+    modules: [funcs, registry, security, channel, time, uuid, process, http]
     imports:
       test: wippy.test:test
       repo: acme.starter.persist:repo
+      get_status: acme.starter.api:get_status_lib
     method: run
 
   - name: realtime_broadcast

@@ -143,6 +143,15 @@ its completion, as Core's projection slot does. The policy
 these job types in addition to the general pool, so waiting general jobs do not
 occupy all workers needed to make progress.
 
+An awaited job must not itself wait for another job: it would hold the slot that
+job needs.
+
+A worker entry that may hold its slot for minutes and that no job waits for
+declares `meta.job_class: dedicated`. Dedicated jobs run in slots of their own, as
+many as the configured general slots, and never in a general or reserved slot.
+Ordinary jobs never use the dedicated slots, so neither side waits for the other.
+The pool has these slots only while a dedicated job type is registered.
+
 Termination fences settle only when the token-qualified execution child is no
 longer live; supervisor disappearance alone does not prove termination. On a
 hot upgrade the pool upgrades in place, retaining its PID, slots and assignments.

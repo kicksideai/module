@@ -6,12 +6,14 @@ entries:
   - name: db_config
     kind: registry.entry
     meta:
+      private: true
       comment: Holds the database resource ID; the target_db requirement rewrites meta.db_id.
 
   # acme.starter.persist:repo
   - name: repo
     kind: library.lua
     meta:
+      private: true
       comment: Log entry rows — insert one acknowledged write, count all rows.
     source: file://repo.lua
     modules:

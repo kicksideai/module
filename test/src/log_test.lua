@@ -9,6 +9,8 @@ local channel = require("channel")
 local time = require("time")
 local uuid = require("uuid")
 local process = require("process")
+local http = require("http")
+local get_status = require("get_status")
 
 local WRITE_ID = "acme.starter.sink:write"
 local SINK_ID = "acme.starter:log_sink"
@@ -287,6 +289,64 @@ local function define_tests()
 
             local after = count_rows()
             test.eq(after, before + 1)
+        end)
+
+        test.it("returns a structured INVALID error when Block content is missing", function()
+            local res, err = executor("starter-test-user"):call(BLOCK_FN_ID, {
+                input = {},
+            })
+            test.is_nil(res)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.INVALID), "missing content must return errors.INVALID")
+        end)
+
+        test.it("redacts internal storage errors on GET /starter/status HTTP 500 responses", function()
+            local captured_status = 0
+            local captured_body: { [string]: unknown } = {}
+            local logged_errors = 0
+            local fake_http = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function() return {} end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, status: integer) captured_status = status end,
+                        write_json = function(_, body: { [string]: unknown }) captured_body = body end,
+                    }
+                end,
+            }
+            local handler = get_status.new({
+                http = fake_http,
+                security = { actor = function() return { id = "starter-test-user" } end },
+                repo = {
+                    count = function()
+                        return nil, errors.new({
+                            kind = errors.INTERNAL,
+                            retryable = false,
+                            message = "pq: relation acme_starter_log_entries does not exist",
+                        })
+                    end,
+                },
+                log = {
+                    error = function() logged_errors = logged_errors + 1 end,
+                },
+            }).handler
+
+            local _, call_err = handler()
+            test.is_nil(call_err)
+            test.eq(captured_status, 500)
+            test.eq(captured_body.success, false)
+            test.eq(captured_body.error, "status unavailable")
+            test.is_nil((string.find(tostring(captured_body.error), "pq:", 1, true)))
+            test.eq(logged_errors, 1)
+        end)
+
+        test.it("returns a structured INTERNAL error when status handler lacks HTTP context", function()
+            local res, err = executor("starter-test-user"):call("acme.starter.api:get_status")
+            test.is_nil(res)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.INTERNAL), "missing http context must return errors.INTERNAL")
         end)
     end)
 end

@@ -5,22 +5,36 @@ local repo = require("repo")
 
 local log = logger:named("starter.log")
 
-local function fail(code, message, retriable, scope)
+type SinkError = {
+    code: string,
+    message: string,
+    retriable: boolean,
+    scope: string,
+}
+
+type SinkResult = {
+    success: boolean,
+    result: string?,
+    dest_ref: { id: string?, label: string? }?,
+    error: SinkError?,
+}
+
+local function fail(code: string, message: string, retriable: boolean, scope: string?): SinkResult
     return {
         success = false,
         error = {
             code = code,
-            message = tostring(message),
+            message = message,
             retriable = retriable == true,
             scope = scope or "item",
         },
     }
 end
 
-local function write(req)
-    req = type(req) == "table" and req or {}
-    local config = type(req.config) == "table" and req.config or {}
-    local input = type(req.input) == "table" and req.input or {}
+local function write(raw_req: unknown): SinkResult
+    local req = type(raw_req) == "table" and (raw_req :: { [string]: unknown }) or {}
+    local config = type(req.config) == "table" and (req.config :: { [string]: unknown }) or {}
+    local input = type(req.input) == "table" and (req.input :: { [string]: unknown }) or {}
 
     local origin = type(req.origin) == "string" and req.origin or ""
     if origin:match("^%s*$") then return fail("invalid_request", "origin is required", false) end
@@ -33,11 +47,16 @@ local function write(req)
     local content = input.content
     if content == nil or content == "" then return fail("invalid_request", "write requires input.content", false) end
 
-    local label = config.label
-    if type(label) ~= "string" or label == "" then label = "LOG" end
+    local label = type(config.label) == "string" and config.label ~= "" and config.label or "LOG"
 
     local delivery, err = repo.deliver(label, tostring(content), origin, sink_op, key)
-    if err then return fail("provider_unavailable", err, true, "flow") end
+    if err then
+        log:error("log write storage failure", { error = tostring(err) })
+        return fail("provider_unavailable", "storage unavailable", true, "flow")
+    end
+    if not delivery then
+        return fail("provider_unavailable", "storage unavailable", true, "flow")
+    end
 
     if delivery.conflict then return fail("conflict", "delivery key is bound to different content or label", false) end
     if delivery.created then

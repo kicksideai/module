@@ -4,11 +4,22 @@ This handbook is the canonical development map for building KickSide modules:
 components, contracts, integrations, web components, automations, knowledge
 engines, uploads, inbox flows, agents, skills, and app surfaces.
 
-KickSide is assembled from independently published Wippy modules. This handbook is
-the standalone authoring handbook for those modules; frontend source-of-truth
-directives live in [frontend/](frontend/frontend-handbook.md). It pairs with the
-executable
-[kicksideai/module](https://github.com/kicksideai/module) starter.
+KickSide is assembled from independently published Wippy modules. This embedded
+application handbook is the deep engineering reference shipped with the host
+application; frontend source-of-truth directives live in
+[frontend/](frontend/frontend-handbook.md). It pairs with the executable
+[kicksideai/module](https://github.com/kicksideai/module) starter and the
+canonical public Module Wikipedia in
+[kicksideai/docs](https://github.com/kicksideai/docs/blob/main/building-modules/canonical-handbook.md)
+(readable inside KickSide via `ListDocs` / `ReadDoc`, and syncable into live
+`kb10` Wiki knowledge bases read via `ListWikiPages` / `ReadWikiPage` /
+`GetWikiLinks`).
+
+Every publishable module must ship a non-empty, user-facing `src/README.md`
+wired via `readme: file://README.md` on its `ns.definition` (enforced in CI by
+`scripts/module-readmes.mjs` and `scripts/repo-contracts.test.mjs`). Repository
+maintenance scripts and tests are pure Node.js 22 (`.mjs`) and Lua (`0 .py`
+files).
 
 [Security And Module Access](23-security-and-module-access.md) describes group
 composition, the signed-in baseline, default membership, module policies and
